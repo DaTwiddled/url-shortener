@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>URL Shortener - Fast & Simple</title>
+    <link rel="stylesheet" href="/static/style.css" />
+  </head>
+  <body>
+    <div class="container">
+      <div class="header">
+        <h1>⚡ URL Shortener</h1>
+        <p>Make your long links short and shareable</p>
+      </div>
+
+      <div class="card">
+        <form method="POST" action="/shorten">
+          <div class="input-group">
+            <input
+              type="text"
+              name="long_url"
+              placeholder="Paste your long URL here..."
+              required
+              autofocus
+            />
+            <button type="submit">Shorten It! 🚀</button>
+          </div>
+        </form>
+
+        {% if error %}
+        <div class="error">❌ {{ error }}</div>
+        {% endif %} {% if short_url %}
+        <div class="result">
+          <div class="success">✅ URL shortened successfully!</div>
+
+          <div class="url-display">
+            <label>Original URL:</label>
+            <div class="url-box original">{{ original_url }}</div>
+          </div>
+
+          <div class="url-display">
+            <label>Short URL:</label>
+            <div class="url-box short">
+              <a href="/{{ short_code }}" target="_blank">{{ short_url }}</a>
+            </div>
+            <button
+              onclick="copyToClipboard('{{ short_url }}')"
+              class="copy-btn"
+            >
+              📋 Copy
+            </button>
+          </div>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="footer">
+        <p>Built with FastAPI | DSA Mini Project</p>
+      </div>
+    </div>
+
+    <script>
+      function copyToClipboard(text) {
+        navigator.clipboard.writeText(text).then(() => {
+          alert("✅ Short URL copied to clipboard!");
+        });
+      }
+    </script>
+  </body>
+</html>

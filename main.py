@@ -1,42 +1,58 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request, Form
+from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
+from fastapi.staticfiles import StaticFiles
 import hashlib
 import validators
 
 app = FastAPI(title="URL Shortener API")
 
-# In-memory storage (for demo purposes)
+# Mount static files and templates
+app.mount("/static", StaticFiles(directory="static"), name="static")
+templates = Jinja2Templates(directory="templates")
+
+# In-memory storage
 url_mapping = {}
 
-@app.get("/")
-def read_root():
-    return {"message": "URL Shortener API - Use POST /shorten to create short URLs"}
+@app.get("/", response_class=HTMLResponse)
+async def home(request: Request):
+    return templates.TemplateResponse("index.html", {"request": request})
 
 @app.post("/shorten")
-def shorten_url(long_url: str):
+async def shorten_url(request: Request, long_url: str = Form(...)):
     # Validate URL
     if not validators.url(long_url):
-        raise HTTPException(status_code=400, detail="Invalid URL provided")
+        return templates.TemplateResponse("index.html", {
+            "request": request,
+            "error": "Invalid URL! Please enter a valid URL."
+        })
     
-    # Generate short code using hash
+    # Generate short code
     short_code = hashlib.sha256(long_url.encode()).hexdigest()[:8]
-    
-    # Store mapping
     url_mapping[short_code] = long_url
     
-    return {
+    # Get the base URL from request
+    base_url = str(request.base_url).rstrip('/')
+    short_url = f"{base_url}/{short_code}"
+    
+    return templates.TemplateResponse("index.html", {
+        "request": request,
         "original_url": long_url,
-        "short_code": short_code,
-        "short_url": f"https://your-app.onrender.com/{short_code}"
-    }
+        "short_url": short_url,
+        "short_code": short_code
+    })
 
 @app.get("/{short_code}")
-def redirect_to_url(short_code: str):
+async def redirect_to_url(short_code: str):
     if short_code not in url_mapping:
         raise HTTPException(status_code=404, detail="Short URL not found")
     
-    return {"original_url": url_mapping[short_code], "redirect_to": url_mapping[short_code]}
+    # Redirect to original URL with 301 status
+    original_url = url_mapping[short_code]
+    return RedirectResponse(url=original_url, status_code=301)
 
-@app.get("/stats/{short_code}")
+# API endpoint for stats
+@app.get("/api/stats/{short_code}")
 def get_stats(short_code: str):
     if short_code not in url_mapping:
         raise HTTPException(status_code=404, detail="Short URL not found")
